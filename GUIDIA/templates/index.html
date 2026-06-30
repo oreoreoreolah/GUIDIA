@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUIDIA - Pendamping & Video Call Disabilitas Netra</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Socket.IO Client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="app" class="app-container">
+        <!-- Floating TTS Guide Toggle & Theme Settings -->
+        <div class="top-controls">
+            <button id="btn-toggle-contrast" class="control-btn accent" title="Aktifkan Kontras Tinggi" aria-label="Aktifkan Kontras Tinggi">
+                <i class="fa-solid fa-eye-slash"></i>
+                <span class="btn-text">Kontras Tinggi</span>
+            </button>
+            <button id="btn-toggle-tts" class="control-btn accent" title="Aktifkan Panduan Suara" aria-label="Aktifkan Panduan Suara">
+                <i class="fa-solid fa-volume-high"></i>
+                <span class="btn-text">Suara Aktif</span>
+            </button>
+        </div>
+
+        <!-- VIEW 1: WELCOME SCREEN -->
+        <section id="view-welcome" class="app-view active">
+            <!-- Step 1: Choose Role -->
+            <div id="welcome-step-role" class="welcome-card card">
+                <div class="logo-area">
+                    <div class="logo-icon"><i class="fa-solid fa-hands-holding-child"></i></div>
+                    <h1>GUIDIA</h1>
+                    <p class="tagline">Menghubungkan Hati, Menuntun Langkah</p>
+                </div>
+                <div class="role-selector">
+                    <button id="btn-choose-lowvision" class="role-btn btn-lv" aria-label="Saya butuh bantuan, masuk sebagai pengguna disabilitas netra">
+                        <i class="fa-solid fa-blind"></i>
+                        <span>SAYA BUTUH BANTUAN</span>
+                        <span class="role-sub">Untuk Low-Vision & Tunanetra</span>
+                    </button>
+                    <button id="btn-choose-volunteer" class="role-btn btn-vol" aria-label="Saya ingin membantu, masuk sebagai volunteer">
+                        <i class="fa-solid fa-handshake-angle"></i>
+                        <span>SAYA INGIN MEMBANTU</span>
+                        <span class="role-sub">Masuk Sebagai Relawan / Volunteer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2a: Low Vision Simple Registration -->
+            <div id="welcome-step-reg-lv" class="welcome-card card" style="display: none;">
+                <div class="logo-area">
+                    <div class="logo-icon" style="color: var(--accent-lv);"><i class="fa-solid fa-blind"></i></div>
+                    <h2>Nama Anda</h2>
+                    <p class="tagline">Masukkan nama panggilan Anda untuk memulai</p>
+                </div>
+                <div class="registration-form">
+                    <div class="input-group">
+                        <label for="reg-lv-nama">Nama Panggilan</label>
+                        <div class="input-with-voice">
+                            <input type="text" id="reg-lv-nama" placeholder="Contoh: Neryza" aria-label="Nama Panggilan Anda" style="text-align: center; font-size: 1.5rem; font-weight: bold;">
+                            <button id="btn-voice-reg-nama" class="voice-input-btn" title="Diktekan Nama" aria-label="Diktekan nama panggilan Anda"><i class="fa-solid fa-microphone"></i></button>
+                        </div>
+                    </div>
+                    <button id="btn-submit-reg-lv" class="submit-request-btn">
+                        <i class="fa-solid fa-arrow-right"></i> MASUK SEKARANG
+                    </button>
+                    <button class="back-btn-step" id="btn-reg-lv-back"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                </div>
+            </div>
+
+            <!-- Step 2b: Volunteer Standard Registration -->
+            <div id="welcome-step-reg-vol" class="welcome-card card" style="display: none;">
+                <div class="logo-area">
+                    <div class="logo-icon" style="color: var(--accent-vol);"><i class="fa-solid fa-handshake-angle"></i></div>
+                    <h2>Registrasi Relawan</h2>
+                    <p class="tagline">Isi data diri Anda untuk membantu sesama</p>
+                </div>
+                <div class="registration-form">
+                    <div class="input-group">
+                        <label for="reg-vol-nama">Nama Lengkap</label>
+                        <input type="text" id="reg-vol-nama" placeholder="Nama Lengkap Anda" class="form-control" aria-label="Nama Lengkap">
+                    </div>
+                    <div class="input-group">
+                        <label for="reg-vol-email">Alamat Email</label>
+                        <input type="email" id="reg-vol-email" placeholder="nama@email.com" class="form-control" aria-label="Alamat Email">
+                    </div>
+                    <button id="btn-submit-reg-vol" class="submit-request-btn vol-btn">
+                        <i class="fa-solid fa-check"></i> DAFTAR SEBAGAI RELAWAN
+                    </button>
+                    <button class="back-btn-step" id="btn-reg-vol-back"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: LOW VISION DASHBOARD -->
+        <section id="view-lowvision" class="app-view">
+            <div class="dashboard-header">
+                <button class="back-btn" id="btn-lv-back"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                <h2 id="lv-dashboard-title">Dashboard Low Vision</h2>
+            </div>
+            
+            <div class="grid-layout">
+                <!-- Request Form Card -->
+                <div class="card lv-main-card">
+                    <h3>Buat Permintaan Bantuan</h3>
+                    <div class="input-group">
+                        <label for="lv-title">Judul Bantuan</label>
+                        <div class="input-with-voice">
+                            <input type="text" id="lv-title" placeholder="Contoh: Membaca kemasan obat" aria-label="Judul Bantuan">
+                            <button id="btn-voice-title" class="voice-input-btn" title="Diktekan Judul" aria-label="Diktekan judul bantuan"><i class="fa-solid fa-microphone"></i></button>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="lv-desc">Detail / Deskripsi Bantuan (Opsional)</label>
+                        <div class="input-with-voice">
+                            <textarea id="lv-desc" rows="3" placeholder="Contoh: Tolong bacakan tanggal kedaluwarsa pada botol obat sirup ini." aria-label="Deskripsi Bantuan"></textarea>
+                            <button id="btn-voice-desc" class="voice-input-btn" title="Diktekan Deskripsi" aria-label="Diktekan deskripsi bantuan"><i class="fa-solid fa-microphone"></i></button>
+                        </div>
+                    </div>
+                    <button id="btn-submit-request" class="submit-request-btn">
+                        <i class="fa-solid fa-paper-plane"></i> HUBUNGI VOLUNTEER SEKARANG
+                    </button>
+                </div>
+
+                <!-- Status Card -->
+                <div class="card status-card">
+                    <h3>Status Permintaan</h3>
+                    <div id="lv-status-container" class="status-container">
+                        <div class="status-empty">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <p>Belum ada permintaan aktif. Buat permintaan di samping untuk terhubung dengan volunteer.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: VOLUNTEER DASHBOARD -->
+        <section id="view-volunteer" class="app-view">
+            <div class="dashboard-header">
+                <button class="back-btn" id="btn-vol-back"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                <h2 id="vol-dashboard-title">Dashboard Volunteer</h2>
+                <div class="volunteer-profile">
+                    <span id="vol-rating-badge"><i class="fa-solid fa-star"></i> Rating: --</span>
+                </div>
+            </div>
+
+            <div class="grid-layout">
+                <!-- Request Queue -->
+                <div class="card vol-queue-card">
+                    <h3>Daftar Permintaan Aktif</h3>
+                    <div id="vol-request-list" class="request-list">
+                        <!-- Requests will be dynamically inserted here -->
+                        <div class="loading-state">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            <p>Mencari permintaan bantuan aktif...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats and History -->
+                <div class="card vol-stats-card">
+                    <h3>Ringkasan Aktivitas Anda</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-num" id="stat-total-help">0</div>
+                            <div class="stat-label">Bantuan Diberikan</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-num" id="stat-avg-rating">5.0</div>
+                            <div class="stat-label">Rata-rata Rating</div>
+                        </div>
+                    </div>
+                    <div class="rating-info-panel">
+                        <h4>Perhitungan Rating Volunteer</h4>
+                        <p>Rating dihitung berdasarkan kepuasan pengguna setelah video call diselesaikan. Formula didukung oleh sistem core Python GUIDIA.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: VIDEO CALL ROOM -->
+        <section id="view-videocall" class="app-view">
+            <div class="video-container">
+                <!-- Remote Video (Full Screen) -->
+                <video id="remote-video" autoplay playsinline class="remote-video"></video>
+                <div class="video-placeholder" id="remote-video-placeholder">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <p id="call-status-text">Menghubungkan Panggilan...</p>
+                </div>
+
+                <!-- Local Video (Picture-in-Picture) -->
+                <div class="local-video-wrapper">
+                    <video id="local-video" autoplay playsinline muted class="local-video"></video>
+                </div>
+
+                <!-- HUD / Control Bar -->
+                <div class="call-hud">
+                    <div class="call-info">
+                        <h4 id="call-title">Bantuan Video Call</h4>
+                        <p id="call-duration">00:00</p>
+                    </div>
+                    <div class="call-actions">
+                        <button id="btn-call-mute" class="hud-btn" title="Matikan Mikrofon" aria-label="Matikan mikrofon"><i class="fa-solid fa-microphone"></i></button>
+                        <button id="btn-call-camera" class="hud-btn" title="Matikan Kamera" aria-label="Matikan kamera"><i class="fa-solid fa-video"></i></button>
+                        <button id="btn-call-hangup" class="hud-btn end-btn" title="Akhiri Panggilan" aria-label="Akhiri panggilan"><i class="fa-solid fa-phone-slash"></i></button>
+                    </div>
+                    <div class="call-utils">
+                        <button id="btn-toggle-chat" class="hud-btn" title="Buka Chat" aria-label="Buka obrolan teks"><i class="fa-solid fa-comments"></i></button>
+                    </div>
+                </div>
+
+                <!-- Chat Overlay Panel -->
+                <div id="chat-overlay" class="chat-overlay">
+                    <div class="chat-header">
+                        <h4>Obrolan Teks</h4>
+                        <button id="btn-close-chat" class="close-chat-btn"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div id="chat-messages" class="chat-messages">
+                        <!-- Chat messages dynamically added here -->
+                    </div>
+                    <div class="chat-input-wrapper">
+                        <input type="text" id="chat-input" placeholder="Ketik pesan..." aria-label="Ketik pesan">
+                        <button id="btn-voice-note" class="chat-voice-btn" title="Rekam Voice Note" aria-label="Rekam pesan suara"><i class="fa-solid fa-microphone"></i></button>
+                        <button id="btn-send-chat" aria-label="Kirim pesan"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODAL: RATING DIALOG (Pengguna Low Vision memberikan rating setelah call selesai) -->
+        <div id="rating-modal" class="modal">
+            <div class="modal-content card">
+                <h2>Beri Penilaian Volunteer</h2>
+                <p>Bagaimana pelayanan dari Volunteer kami tadi? Penilaian Anda membantu menjaga kualitas komunitas kami.</p>
+                <div class="star-rating">
+                    <button class="star-btn" data-value="1" aria-label="Bintang 1"><i class="fa-solid fa-star"></i></button>
+                    <button class="star-btn" data-value="2" aria-label="Bintang 2"><i class="fa-solid fa-star"></i></button>
+                    <button class="star-btn" data-value="3" aria-label="Bintang 3"><i class="fa-solid fa-star"></i></button>
+                    <button class="star-btn" data-value="4" aria-label="Bintang 4"><i class="fa-solid fa-star"></i></button>
+                    <button class="star-btn" data-value="5" aria-label="Bintang 5"><i class="fa-solid fa-star"></i></button>
+                </div>
+                <button id="btn-submit-rating" class="modal-submit-btn">KIRIM PENILAIAN</button>
+            </div>
+        </div>
+
+        <!-- MODAL: VOICE INPUT LISTENING STATE -->
+        <div id="voice-modal" class="modal">
+            <div class="modal-content voice-card card">
+                <div class="voice-ripple">
+                    <div class="circle delay-1"></div>
+                    <div class="circle delay-2"></div>
+                    <div class="circle delay-3"></div>
+                    <i class="fa-solid fa-microphone"></i>
+                </div>
+                <h3>Mendengarkan...</h3>
+                <p id="voice-interim-text">Silakan bicara sekarang</p>
+                <button id="btn-cancel-voice" class="voice-cancel-btn">Batal</button>
+            </div>
+        </div>
+
+    </div>
+    
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

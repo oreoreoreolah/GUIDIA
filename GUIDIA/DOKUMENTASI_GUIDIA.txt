@@ -1,0 +1,164 @@
+========================================================================
+             DOKUMENTASI STRUKTUR, ALUR, & RELASI OOP GUIDIA
+========================================================================
+
+Dokumentasi ini menjelaskan secara rinci tentang arsitektur kode, pemetaan
+relasi Object-Oriented Programming (OOP) sesuai Class Diagram terbaru,
+serta fitur-fitur baru (Voice Note, Transkripsi, dan WebRTC Fallback).
+
+------------------------------------------------------------------------
+1. STRUKTUR DIREKTORI (FOLDER & FILE TERKINI)
+------------------------------------------------------------------------
+
+GUIDIA/
+│
+├── main.py                         # Server Flask & Socket.IO (Signaling WebRTC)
+├── requirements.txt                # Dependensi pustaka Python
+├── DOKUMENTASI_GUIDIA.txt          # File dokumentasi ini
+│
+├── model/                          # Representasi Data & Kelas Utama (OOP)
+│   ├── user.py                     # Kelas User, LowVisionUser, Volunteer, Admin
+│   ├── tugas.py                    # Kelas Tugas (Mengelola Composition)
+│   ├── rating.py                   # Kelas Rating (Metode private __beriRating)
+│   ├── riwayat_bantuan.py          # Kelas RiwayatBantuan (Public attributes)
+│   ├── notifikasi.py               # Kelas Notifikasi (Association)
+│   └── custom_exceptions.py        # Kelas Exception Handling kustom
+│
+├── service/                        # Logika Validasi Input
+│   └── validator.py                # Kelas Validator (Static Method)
+│
+├── storage/                        # Operasi Penyimpanan Sementara (RAM)
+│   └── request_bantuan.py          # Kelas RequestBantuan (CRUD Simulator)
+│
+├── templates/                      # Template HTML
+│   └── index.html                  # UI Aplikasi Utama & Chat Panel
+│
+└── static/                         # Aset Statis Front-End
+    ├── css/
+    │   └── style.css               # Gaya visual & Animasi Pulsasi Perekaman
+    └── js/
+        └── app.js                  # Logika Browser (WebRTC, Voice Note, STT/TTS)
+
+
+------------------------------------------------------------------------
+2. PEMBAGIAN PERAN: PYTHON (BACKEND) VS JAVASCRIPT (FRONTEND)
+------------------------------------------------------------------------
+
+*   **Python (Server-side - main.py, model/, storage/)**:
+    - Bertindak sebagai pelayan (server) yang memproses pendaftaran,
+      menyimpan request bantuan sementara di memori, dan mengarahkan
+      sinyal real-time antar browser pengguna (Signaling Server).
+    - Memvalidasi data masukan dan menjalankan logika bisnis OOP murni.
+*   **JavaScript (Client-side - static/js/app.js)**:
+    - Berjalan langsung di browser HP atau laptop masing-masing pengguna.
+    - Mengambil input fisik (kamera & mikrofon) melalui API browser WebRTC.
+    - Menghasilkan suara pemandu (TTS) dan merubah dikte suara menjadi teks (STT).
+    - Merekam voice note menggunakan MediaRecorder dan mengirimkannya.
+
+
+------------------------------------------------------------------------
+3. IMPLEMENTASI RELASI OOP SESUAI CLASS DIAGRAM TERBARU
+------------------------------------------------------------------------
+
+A. Pewarisan (Inheritance / Generalization)
+   - Kelas induk abstrak 'User' mewariskan seluruh atribut privat (user_id,
+     email, password, no_telepon) dan atribut publik (nama) serta metode
+     umum (login, logout, update_profil) ke subclass konkretnya.
+   - Kelas turunan: 'LowVisionUser', 'Volunteer', dan 'Admin'.
+   - Implementasi kode:
+     `class LowVisionUser(User):` | `class Volunteer(User):` | `class Admin(User):`
+
+B. Agregasi (Aggregation / "Has-A" Lemah)
+   - Hubungan di mana kelas penampung memiliki referensi ke objek lain, namun
+     objek lain tersebut bisa hidup mandiri (tidak hancur jika penampungnya dihapus).
+   - Relasi 1: **LowVisionUser dengan RiwayatBantuan**
+     `LowVisionUser` memiliki atribut list `self.riwayat_bantuan_list` untuk
+     menyimpan objek `RiwayatBantuan`.
+   - Relasi 2: **Volunteer dengan Tugas**
+     `Volunteer` memiliki atribut list `self.daftar_tugas` untuk menyimpan
+     objek `Tugas` yang diterima olehnya.
+
+C. Asosiasi (Association / Hubungan Hubung)
+   - Hubungan sederhana antar objek yang saling membutuhkan tanpa kepemilikan khusus.
+   - Relasi 1: **Notifikasi dengan User**
+     Setiap `User` memiliki list `self.daftar_notifikasi` untuk menerima
+     pesan notifikasi dari sistem.
+   - Relasi 2: **LowVisionUser dengan RequestBantuan**
+     `LowVisionUser` memanggil metode `buatPermintaan()` untuk menginstansiasi
+     objek `RequestBantuan` dan menyimpannya di list `self.daftar_request`.
+   - Relasi 3: **RequestBantuan dengan Tugas**
+     Objek `Tugas` memiliki referensi langsung ke `RequestBantuan` yang
+     berasosiasi dengannya (`self.request_bantuan = request_bantuan`).
+
+D. Komposisi (Composition / "Has-A" Kuat & Daur Hidup Terikat)
+   - Hubungan kepemilikan yang sangat kuat. Objek bagian dibuat di dalam
+     objek penampung, dan objek bagian tersebut akan hancur jika penampungnya hancur.
+   - Relasi 1: **Tugas dengan Rating**
+     Objek `Rating` tidak diinstansiasi secara bebas di luar. Objek ini dibuat
+     di dalam metode `buat_rating` milik kelas `Tugas`. Metode `beriRating`
+     pada kelas `Rating` diatur sebagai private (`__beriRating`).
+   - Relasi 2: **Tugas dengan RiwayatBantuan**
+     Objek `RiwayatBantuan` dibuat langsung di dalam metode `buat_riwayat`
+     milik kelas `Tugas` saat tugas diselesaikan.
+
+
+------------------------------------------------------------------------
+4. FITUR CHAT: VOICE NOTE & TRANSKRIPSI TEKS OTOMATIS (STT)
+------------------------------------------------------------------------
+
+*   **Perekaman Audio**: Saat tombol mic obrolan ditekan, JavaScript mengaktifkan
+    `MediaRecorder` untuk merekam suara dari mic dan mengubah data biner suara
+    menjadi format string Base64 (`data:audio/webm;base64,...`).
+*   **Transkripsi Paralel**: Saat Anda berbicara untuk mengirim pesan suara,
+    browser menjalankan Speech-to-Text (`SpeechRecognition`) secara paralel
+    untuk menyalin ucapan Anda ke dalam teks bahasa Indonesia.
+*   **Format Payload**: Pesan dikirim melalui Socket.IO dengan format gabungan:
+    `[VOICE_NOTE]hasil_transkripsi|||data_audio_base64`
+*   **Rendering & Aksesibilitas**:
+    - Browser penerima mendeteksi tag `[VOICE_NOTE]` dan merender kotak pesan
+      yang menampilkan teks transkripsi di atas tombol pemutar suara `<audio>`.
+    - Panduan suara (TTS) akan membacakan teks transkripsi tersebut secara
+      otomatis saat pesan suara diterima, membantu pengguna tunanetra
+      langsung mengetahui isi pesan tanpa harus menekan tombol putar.
+
+
+------------------------------------------------------------------------
+5. FITUR WEBRTC: DETEKSI CONSTRAINTS & CONTEXT SECURE FALLBACK
+------------------------------------------------------------------------
+
+*   **Fallback Perangkat (Device Fallback)**:
+    Jika panggilan video call dimulai dan salah satu perangkat (misal kamera web)
+    tidak tersedia, browser tidak akan menggagalkan panggilan. Sistem akan
+    otomatis menurunkan kualitas constraint ke audio-only (atau sebaliknya)
+    agar panggilan tetap dapat terhubung.
+*   **Pencegahan Secure Context Block**:
+    Browser modern melarang penggunaan kamera dan mic pada koneksi HTTP biasa.
+    Akses hanya diizinkan pada domain `localhost`, `127.0.0.1`, atau protokol `HTTPS`.
+    Aplikasi GUIDIA mendeteksi otomatis jika diakses secara tidak aman (misal
+    melalui IP lokal HTTP biasa) dan memberikan peringatan yang ramah di layar.
+
+
+------------------------------------------------------------------------
+6. PANDUAN PENGUJIAN LINTAS PERANGKAT (MULTI-DEVICE TESTING)
+------------------------------------------------------------------------
+
+Untuk menguji aplikasi menggunakan dua perangkat berbeda (misal satu HP sebagai
+tunanetra dan satu laptop sebagai relawan), ikuti panduan berikut:
+
+Cara 1: Mengaktifkan Flags di Browser Chrome Perangkat Kedua (HP/Laptop)
+1. Sambungkan kedua perangkat ke koneksi Wi-Fi yang sama.
+2. Catat IP lokal server Python Anda (contoh: `http://192.168.7.201:5000`).
+3. Di browser Chrome perangkat kedua, buka alamat rahasia berikut:
+   `chrome://flags/#unsafely-treat-insecure-origin-as-secure`
+4. Cari opsi tersebut, pilih **Enabled**, lalu ketik alamat IP server Anda
+   (`http://192.168.7.201:5000`) pada kolom input.
+5. Klik **Relaunch** untuk merestart Chrome. Sekarang, browser akan mengizinkan
+   akses kamera dan mic pada alamat tersebut meskipun tidak menggunakan HTTPS.
+
+Cara 2: Menggunakan HTTPS Tunneling dengan Ngrok
+1. Unduh dan jalankan ngrok di komputer server Anda:
+   `ngrok http 5000`
+2. Salin alamat HTTPS publik yang diberikan ngrok (misal: `https://xxxx.ngrok-free.app`).
+3. Buka alamat tersebut di kedua perangkat. Kamera, mic, dan voice note akan
+   langsung berfungsi secara otomatis karena ngrok menyediakan koneksi HTTPS aman.
+========================================================================
